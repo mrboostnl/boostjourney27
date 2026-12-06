@@ -306,6 +306,7 @@ body.f-open .group.empty,body.f-done .group.empty{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
 const DATA={
@@ -330,7 +331,7 @@ const state={};
 const syncEl=document.getElementById("sync");
 const LS="cj27-state";
 try{Object.assign(state,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
-let db=null,col=null;
+let db=null,col=null,backend=null;
 const queue={};
 
 function render(changedId){
@@ -371,7 +372,7 @@ function save(id){
   pending[id]=!!state[id];persist();flush();
 }
 async function flush(){
-  if(writing||!col||readOnly)return;
+  if(writing||!backend||readOnly)return;
   const ids=Object.keys(pending);
   if(!ids.length){if(online)setSync("ok","Overal opgeslagen");return}
   writing=true;setSync("busy","Opslaan…");
@@ -379,7 +380,7 @@ async function flush(){
   for(const id of ids){
     const v=pending[id];
     try{
-      await col.doc(id).set({done:v,at:Date.now()});
+      await backend.write(id,v);
       if(pending[id]===v)delete pending[id];
       persist();
     }catch(e){
@@ -490,47 +491,55 @@ rk.addEventListener("click",()=>{
     .to(rk,{scale:1,duration:1.8,ease:"elastic.out(1,.45)"},"<");
 });
 
-/* shared store: elk vinkje is één document in "tasks" */
-let migrated=false,subTries=0;
-function applyDocs(docs){
-  for(const doc of docs){const v=doc.data();if(v&&typeof v.done==="boolean"&&!(doc.id in pending))state[doc.id]=v.done}
+/* ---------- live opslag ----------
+   1. Supabase (werkt overal waar de site staat: Vercel, GitHub, eigen domein), live via realtime.
+   2. Lukt dat niet (bijv. binnen claude.ai, waar externe verbindingen geblokkeerd zijn): Claude-opslag. */
+const SB_URL="https://rylzdwvwhjhgirxhzryr.supabase.co",SB_KEY="sb_publishable_kbY469uaPfKpwt6dzEld6Q_E80YCMPP";
+let migrated=false;
+function applyRows(rows){
+  for(const r of rows){if(r&&typeof r.done==="boolean"&&ALL.includes(r.id)&&!(r.id in pending))state[r.id]=r.done}
   persist();render();
 }
-function subscribe(){
-  const t=setTimeout(()=>{if(!online)setSync("bad","Server niet bereikbaar, vinkjes worden bewaard en later opgeslagen")},10000);
-  col.onSnapshot(snap=>{
-    applyDocs(snap.docs);
-    if(!snap.metadata.fromCache){
-      clearTimeout(t);online=true;subTries=0;
-      if(!migrated){
-        migrated=true;
-        /* vinkjes die eerder alleen op dit apparaat stonden alsnog meenemen */
-        const known=new Set(snap.docs.map(x=>x.id));
-        for(const id of ALL)if(state[id]&&!known.has(id)&&!(id in pending))pending[id]=true;
-        persist();
-      }
-      flush();
-    }
-  },e=>{
-    clearTimeout(t);online=false;
-    if(e&&e.code==="revoked"){setSync("bad","Geen verbinding met de opslag, herlaad de pagina");return}
-    setSync("bad","Verbinding weg, opnieuw verbinden…");
-    subTries++;setTimeout(subscribe,Math.min(30000,3000*subTries));
+function adopt(rowsKnown){
+  online=true;
+  if(!migrated){migrated=true;const known=new Set(rowsKnown);
+    for(const id of ALL)if(state[id]&&!known.has(id)&&!(id in pending))pending[id]=true;persist()}
+  flush();
+}
+async function startSupabase(){
+  if(!window.supabase||!supabase.createClient)throw new Error("geen lib");
+  const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
+  const load=async()=>{const {data,error}=await sb.from("tasks").select("id,done");if(error)throw error;applyRows(data);return data};
+  const first=await Promise.race([load(),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),8000))]);
+  backend={write:async(id,v)=>{const {error}=await sb.from("tasks").upsert({id,done:v});if(error){if(error.code==="42501")throw {code:"invalid_argument"};throw error}}};
+  let wasDown=false;
+  sb.channel("cj27").on("postgres_changes",{event:"*",schema:"public",table:"tasks"},p=>{if(p.new)applyRows([p.new])})
+    .subscribe(st=>{
+      if(st==="SUBSCRIBED"){online=true;if(wasDown){wasDown=false;load().catch(()=>{})}flush()}
+      else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){wasDown=true;setSync("busy","Live verbinding herstellen…")}
+    });
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){load().catch(()=>{});flush()}});
+  addEventListener("online",()=>{load().catch(()=>{});flush()});
+  adopt(first.map(r=>r.id));
+}
+function startClaude(){
+  if(!(window.claude&&claude.use))return Promise.reject();
+  return claude.use("db").then(d=>{
+    if(!d)throw 0;
+    db=d;col=db.collection("tasks");
+    backend={write:(id,v)=>col.doc(id).set({done:v,at:Date.now()})};
+    let tries=0;
+    const sub=()=>col.onSnapshot(snap=>{
+      applyRows(snap.docs.map(x=>Object.assign({id:x.id},x.data())));
+      if(!snap.metadata.fromCache){tries=0;adopt(snap.docs.map(x=>x.id))}
+    },e=>{online=false;if(e&&e.code==="revoked"){setSync("bad","Geen verbinding met de opslag, herlaad de pagina");return}
+      setSync("bad","Verbinding weg, opnieuw verbinden…");tries++;setTimeout(sub,Math.min(30000,3000*tries))});
+    sub();
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){col.get().then(s=>{if(!s.metadata.fromCache)applyRows(s.docs.map(x=>Object.assign({id:x.id},x.data())))}).catch(()=>{});flush()}});
   });
 }
-if(window.claude&&claude.use){
-  setSync("busy","Verbinden…");
-  claude.use("db").then(d=>{
-    if(!d){setSync("bad","Niet gesynct: open de pagina via claude.ai om overal op te slaan");return}
-    db=d;col=db.collection("tasks");subscribe();
-    addEventListener("online",flush);
-    document.addEventListener("visibilitychange",()=>{
-      if(document.visibilityState!=="visible"||!col)return;
-      col.get().then(snap=>{if(!snap.metadata.fromCache)applyDocs(snap.docs)}).catch(()=>{});
-      flush();
-    });
-  }).catch(()=>setSync("bad","Niet gesynct: open de pagina via claude.ai om overal op te slaan"));
-}else{setSync("bad","Niet gesynct: open de pagina via claude.ai om overal op te slaan")}
+setSync("busy","Verbinden…");
+startSupabase().catch(()=>startClaude().catch(()=>setSync("bad","Niet gesynct, vinkjes staan alleen op dit apparaat")));
 
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{
   if(window.__lenis)return;const t=document.querySelector(a.getAttribute("href"));if(!t)return;

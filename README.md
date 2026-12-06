@@ -6,4 +6,4 @@ Statische site (één `index.html` met de illustraties in `img/`), gebouwd met G
 
 Lokaal bekijken: open `index.html` of draai `python3 -m http.server` in deze map.
 
-Let op: buiten Claude worden vinkjes opgeslagen in de browser (localStorage), per apparaat.
+Vinkjes worden live gesynct via Supabase (project `boostjourney27`, tabel `tasks`): afvinken op het ene apparaat staat binnen een seconde op elk ander apparaat. Binnen claude.ai valt de pagina terug op de Claude-opslag.
