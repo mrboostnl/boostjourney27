@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer Journey 2027</title>
+<style>
+/* VOICE: energiek, illustratief, Mr Boost. De poster, maar dan levend.
+   IDEA: een kaart die je afloopt; de weg tekent zich onder je voeten terwijl je scrollt.
+   PICTURE: de originele zwart-wit illustraties op een lichtblauwe slingerweg, licht in 3D.
+   COLOUR and TYPE: posterblauw #e6eff7, kaartblauw #d4e5f2, wegblauw, inkt #081925; Helvetica Neue bold.
+   LAYOUT: desktop = posterposities op een 1440-grid; mobiel = gestapelde wereldjes langs een verticale weg. */
+:root{color-scheme:light;--bg:#e6eff7;--card:#d4e5f2;--road:#c4dbee;--road2:#a8c9e4;--ink:#081925;--mute:#4d6273;--u:calc(min(100vw,1440px)/1440)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+h1,h2,h3{margin:0;letter-spacing:-.034em;font-weight:700;line-height:1.02}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.nav-in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(3vw,14px)}
+.nav-logo{width:64px;flex:none}
+.pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;border:2px solid #b9cbd9;border-radius:99px;padding:8px 16px;font:500 14px/1 inherit;font-family:inherit;color:var(--mute);background:transparent;text-decoration:none;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:8px;transition:background .2s,color .2s,border-color .2s}
+.pill:hover{border-color:var(--ink);color:var(--ink)}
+.pill.on{background:#d7e2ea;border-color:#d7e2ea;color:var(--ink);font-weight:700}
+.pill:focus-visible,.task input:focus-visible+.box,.pill:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.meter{flex:none;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;white-space:nowrap}
+.meter-bar{width:110px;height:8px;border-radius:9px;background:#c9d9e6;overflow:hidden}
+.meter-bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.sync{font-size:12px;font-weight:500;color:var(--mute)}
+.tabs{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:2px solid var(--ink);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:-.02em;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent}
+.tab .tc{font-size:12px;font-weight:500}
+.tab .tb{width:28px;height:4px;border-radius:4px;background:#d3dee8;overflow:hidden}.tab .tb i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s}
+.tab.on{background:var(--ink);color:#fff}.tab.on .tc{color:#c9d9e6}.tab.on .tb{background:#3a4d5c}.tab.on .tb i{background:#fff}
+.tab.full .tc::after{content:" ✓"}
+.topline{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--ink);z-index:60}
+@media(max-width:760px){.meter-bar{width:60px}.sync{display:none}.nav-logo{width:52px}}
+</style>
+<div class="topline" id="topline"></div>
+<nav class="tabs" aria-label="Snel naar een stap">
+  <a class="tab" href="#marketing" data-tab="marketing">Marketing<span class="tc"></span><span class="tb"><i></i></span></a>
+  <a class="tab" href="#sales" data-tab="sales">Sales<span class="tc"></span><span class="tb"><i></i></span></a>
+  <a class="tab" href="#opdracht" data-tab="opdracht">Opdracht<span class="tc"></span><span class="tb"><i></i></span></a>
+  <a class="tab" href="#aftersales" data-tab="aftersales">After-sales<span class="tc"></span><span class="tb"><i></i></span></a>
+  <a class="tab" href="#finance" data-tab="finance">Finance<span class="tc"></span><span class="tb"><i></i></span></a>
+</nav>
+<nav class="nav" aria-label="Wereldjes">
+  <div class="nav-in">
+    <a href="#top" aria-label="Naar boven"><img class="nav-logo" src="img/logo.svg" alt="Mr Boost"></a>
+    <div class="pills">
+      <a class="pill" href="#marketing">Marketing</a>
+      <a class="pill" href="#sales">Sales</a>
+      <a class="pill" href="#opdracht">Opdracht</a>
+      <a class="pill" href="#aftersales">After-sales</a>
+      <a class="pill" href="#finance">Finance</a>
+    </div>
+    <div class="meter"><span class="sync" id="sync">Laden…</span><span id="total">0 / 0</span><span class="meter-bar"><i id="totalbar"></i></span></div>
+  </div>
+</nav>
+
+<style>
+.map{position:relative;width:min(100vw,1440px);height:calc(var(--u)*2900);margin:0 auto;font-size:calc(var(--u)*17)}
+.world{display:contents}
+.a{position:absolute;left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w))}
+.ill{z-index:3;pointer-events:none}
+.ill>img{will-change:transform}
+.road{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
+.hero-t{z-index:4}
+.hero-t h1{font-size:calc(var(--u)*104);line-height:.9}
+.hero-t p{margin:calc(var(--u)*22) 0 0;font-size:calc(var(--u)*19);color:var(--mute);max-width:19em;line-height:1.45}
+.filters{z-index:6;display:flex;gap:calc(var(--u)*8)}
+.filters .pill{font-size:calc(var(--u)*15);padding:calc(var(--u)*10) calc(var(--u)*22);min-height:0}
+.tag{z-index:4;font-weight:700;font-size:calc(var(--u)*19);text-align:right;letter-spacing:-.03em}
+.cloud{position:absolute;z-index:2;width:calc(var(--u)*var(--w));top:calc(var(--u)*var(--y));left:0;pointer-events:none;opacity:.95}
+</style>
+
+<main class="map" id="top">
+  <svg class="road" viewBox="0 0 1440 2900" preserveAspectRatio="none" aria-hidden="true">
+    <path id="roadBase" fill="none" stroke="var(--road)" stroke-width="168" stroke-linecap="round" stroke-linejoin="round"
+      d="M1190 470 L400 790 L1010 1120 L370 1400 L930 1665 L400 1930 L720 2440"/>
+    <path id="roadDone" fill="none" stroke="var(--road2)" stroke-width="168" stroke-linecap="round" stroke-linejoin="round"
+      d="M1190 470 L400 790 L1010 1120 L370 1400 L930 1665 L400 1930 L720 2440"/>
+    <path id="roadLine" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="34 30" stroke-linecap="round" stroke-linejoin="round" opacity=".85"
+      d="M1190 470 L400 790 L1010 1120 L370 1400 L930 1665 L400 1930 L720 2440"/>
+  </svg>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="cl" viewBox="0 0 220 96"><path d="M46 86h138a32 32 0 0 0 2-64 44 44 0 0 0-82-8 34 34 0 0 0-52 30 26 26 0 0 0-6 42z" fill="#fff" stroke="#081925" stroke-width="5" stroke-linejoin="round"/><path d="M70 60c8-6 18-6 26 0M126 46c8-6 18-6 26 0" fill="none" stroke="#081925" stroke-width="4" stroke-linecap="round"/></symbol>
+  </svg>
+  <svg class="cloud" style="--w:180;--y:560" data-speed="70" aria-hidden="true"><use href="#cl"/></svg>
+  <svg class="cloud" style="--w:120;--y:1240" data-speed="95" aria-hidden="true"><use href="#cl"/></svg>
+  <svg class="cloud" style="--w:150;--y:2010" data-speed="80" aria-hidden="true"><use href="#cl"/></svg>
+  <svg class="cloud" style="--w:100;--y:220" data-speed="110" aria-hidden="true"><use href="#cl"/></svg>
+
+  <!-- HERO -->
+  <section class="world hero">
+    <div class="a hero-t" style="--x:70;--y:70;--w:620">
+      <h1>‘27<br>Customer<br>Journey</h1>
+      <p>Van eerste klik tot cashflow. Scroll de route af en vink af wat er in 2027 gebeurt.</p>
+    </div>
+    <div class="a ill" style="--x:850;--y:60;--w:150" data-idle="float"><img src="img/social.svg" alt=""></div>
+    <div class="a filters" style="--x:1070;--y:78;--w:330" role="group" aria-label="Filter taken">
+      <button class="pill on" data-f="all" aria-pressed="true">Alles</button>
+      <button class="pill" data-f="open" aria-pressed="false">Open</button>
+      <button class="pill" data-f="done" aria-pressed="false">Klaar</button>
+    </div>
+    <div class="a tag" style="--x:1100;--y:150;--w:290">Customer Journey 2027</div>
+    <div class="a ill deco" style="--x:960;--y:230;--w:60" data-depth="1"><img src="img/dots.svg" alt=""></div>
+    <div class="a ill m-keep" style="--x:1090;--y:250;--w:290" data-idle="run"><img src="img/start.svg" alt="Start"></div>
+    <div class="a ill" style="--x:95;--y:560;--w:220" data-idle="drive"><img src="img/car.svg" alt=""></div>
+    <div class="a ill" style="--x:300;--y:490;--w:105" data-idle="sway"><img src="img/eurotree.svg" alt=""></div>
+    <div class="a ill" style="--x:175;--y:675;--w:115" data-idle="rake"><img src="img/raker1.svg" alt=""></div>
+    <div class="a ill" style="--x:335;--y:640;--w:90" data-idle="rake2"><img src="img/raker2.svg" alt=""></div>
+  </section>
+
+<style>
+.card{position:absolute;z-index:5;background:var(--card);border-radius:calc(var(--u)*22);padding:calc(var(--u)*38) calc(var(--u)*44) calc(var(--u)*40);transition:background .3s}
+.card.curve{border-top-right-radius:calc(var(--u)*300) calc(var(--u)*240)}
+.card.curve-l{border-top-left-radius:calc(var(--u)*300) calc(var(--u)*240)}
+.card.bleed{border-top-right-radius:0;border-bottom-right-radius:0;padding-right:calc(var(--u)*60)}
+.card h2{font-size:calc(var(--u)*44);margin-bottom:calc(var(--u)*10)}
+.card h3{font-size:calc(var(--u)*17);margin:calc(var(--u)*22) 0 calc(var(--u)*6)}
+.prog{display:flex;align-items:center;gap:calc(var(--u)*12);margin:0 0 calc(var(--u)*16);font-size:calc(var(--u)*14);font-weight:700;color:var(--mute)}
+.prog .bar{flex:1;max-width:calc(var(--u)*220);height:calc(var(--u)*7);min-height:4px;border-radius:9px;background:#b9cfe0;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.prog .ok{display:none;background:var(--ink);color:#fff;border-radius:99px;padding:calc(var(--u)*4) calc(var(--u)*12)}
+.card.complete .prog .ok{display:inline-block}
+.goals{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*10);margin:calc(var(--u)*4) 0 calc(var(--u)*18)}
+.goal,.now{display:inline-block;font:700 calc(var(--u)*19)/1.2 inherit;font-family:inherit;border-radius:99px;padding:calc(var(--u)*10) calc(var(--u)*22);letter-spacing:-.02em;white-space:nowrap}
+.goal{background:var(--ink);color:#fff;border:2px solid var(--ink);cursor:pointer;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+.goal:hover{transform:scale(1.06) rotate(-1.5deg)}.goal:active{transform:scale(.95)}
+.goal:focus-visible,.rk:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.now{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.money{position:fixed;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:80;will-change:transform}
+.money.bill{width:52px;height:30px}
+.rk{all:unset;display:block;cursor:pointer;pointer-events:auto;border-radius:30px;-webkit-tap-highlight-color:transparent}
+.puff{position:absolute;border-radius:50%;background:#fff;border:3px solid var(--ink);pointer-events:none;z-index:2}
+.list{list-style:none;margin:0;padding:0}
+.cols{columns:2;column-gap:calc(var(--u)*30)}
+.cols li{break-inside:avoid}
+.task{display:flex;gap:calc(var(--u)*10);align-items:flex-start;padding:calc(var(--u)*3) 0;cursor:pointer;line-height:1.38;letter-spacing:-.02em;position:relative}
+.task input{position:absolute;opacity:0;width:1px;height:1px}
+.box{flex:none;width:calc(var(--u)*17);height:calc(var(--u)*17);min-width:13px;min-height:13px;margin-top:calc(var(--u)*3);border:2px solid var(--ink);border-radius:3px;display:grid;place-items:center;background:transparent;transition:background .2s,transform .25s cubic-bezier(.3,1.8,.5,1)}
+.box svg{width:80%;height:80%;stroke:#fff;stroke-width:3.4;fill:none;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .3s .05s}
+.task:hover .box{transform:scale(1.15)}
+.task input:checked+.box{background:var(--ink)}
+.task input:checked+.box svg{stroke-dashoffset:0}
+.txt{position:relative;transition:color .3s}
+.txt::after{content:"";position:absolute;left:0;top:55%;height:2px;width:100%;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.6,0,.2,1)}
+.task input:checked~.txt{color:#6f8496}
+.task input:checked~.txt::after{transform:scaleX(1)}
+body.f-open li.is-done,body.f-done li:not(.is-done){display:none}
+body.f-open .group.empty,body.f-done .group.empty{display:none}
+.burst{position:absolute;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:9}
+</style>
+
+  <!-- 1 MARKETING -->
+  <section class="world" id="marketing" data-world="Marketing">
+    <div class="card" style="left:calc(var(--u)*470);top:calc(var(--u)*350);width:calc(var(--u)*640)">
+      <h2>1. Marketing</h2>
+      <div class="prog"><span class="cnt"></span><span class="bar"><i></i></span><span class="ok">Afgerond</span></div>
+      <ul class="list cols" data-g="m"></ul>
+    </div>
+    
+  </section>
+
+  <!-- 2 SALES -->
+  <section class="world" id="sales" data-world="Sales">
+    <div class="card curve" style="left:calc(var(--u)*90);top:calc(var(--u)*800);width:calc(var(--u)*560)">
+      <h2>2. Sales</h2>
+      <div class="prog"><span class="cnt"></span><span class="bar"><i></i></span><span class="ok">Afgerond</span></div>
+      <ul class="list" data-g="s"></ul>
+    </div>
+    
+    <div class="a ill m-keep" style="--x:690;--y:880;--w:180" data-idle="run" data-depth="2"><img src="img/runner-money.svg" alt="Dennis rent met een geldzak"></div>
+    <div class="a ill" style="--x:890;--y:880;--w:120" data-depth="1"><img src="img/arrow-dl.svg" alt="" class="arr"></div>
+    <div class="a ill" style="--x:720;--y:1010;--w:38" data-idle="sway"><img src="img/lantern.svg" alt=""></div>
+  </section>
+
+  <!-- 3 OPDRACHT -->
+  <section class="world" id="opdracht" data-world="Opdracht">
+    <div class="a ill" style="--x:1080;--y:640;--w:300" data-idle="talk"><img src="img/opdracht.svg" alt="Klant op een videogesprek"></div>
+    <div class="card bleed" style="left:calc(var(--u)*830);top:calc(var(--u)*900);width:calc(var(--u)*610)">
+      <h2>3. Opdracht</h2>
+      <div class="prog"><span class="cnt"></span><span class="bar"><i></i></span><span class="ok">Afgerond</span></div>
+      <div data-g="o"></div>
+    </div>
+    <div class="a ill m-keep" style="--x:620;--y:1140;--w:240" data-idle="rocket" data-depth="2" id="rocket"><button class="rk" type="button" aria-label="Lanceer de raket"><img src="img/rocket.svg" alt=""></button></div>
+  </section>
+
+  <!-- 4 AFTER-SALES -->
+  <section class="world" id="aftersales" data-world="After-sales">
+    <div class="a ill m-keep" style="--x:80;--y:1330;--w:330" data-idle="breathe"><img src="img/lounge.svg" alt="Testimonial opname in de lounge"></div>
+    <div class="a ill" style="--x:40;--y:1390;--w:62" data-idle="sway" data-depth="-1"><img src="img/tree.svg" alt=""></div>
+    <div class="a ill" style="--x:440;--y:1560;--w:140" data-depth="1"><img src="img/arrow-dr.svg" alt="" class="arr"></div>
+    <div class="a ill" style="--x:640;--y:1560;--w:38" data-idle="sway"><img src="img/lantern.svg" alt=""></div>
+    <div class="card curve" style="left:calc(var(--u)*90);top:calc(var(--u)*1720);width:calc(var(--u)*570)">
+      <h2>4. After-Sales</h2>
+      <div class="prog"><span class="cnt"></span><span class="bar"><i></i></span><span class="ok">Afgerond</span></div>
+      <ul class="list" data-g="a"></ul>
+    </div>
+    <div class="a ill" style="--x:690;--y:1710;--w:200" data-idle="run" data-depth="2"><img src="img/runner-laptop.svg" alt="Dennis rent met een laptop"></div>
+  </section>
+
+  <!-- 5 FINANCE -->
+  <section class="world" id="finance" data-world="Finance">
+    <div class="a ill m-keep" style="--x:1050;--y:1600;--w:260" data-idle="safe"><img src="img/safe.svg" alt="Kluis met geld"></div>
+    <div class="card curve-l bleed" style="left:calc(var(--u)*830);top:calc(var(--u)*1880);width:calc(var(--u)*610)">
+      <h2>5. Finance</h2>
+      <div class="goals"><span class="now">€ 160.000 nu</span><button class="goal" type="button" id="goal">€ 1.000.000 GOAL</button></div>
+      <div class="prog"><span class="cnt"></span><span class="bar"><i></i></span><span class="ok">Afgerond</span></div>
+      <ul class="list" data-g="f"></ul>
+    </div>
+    <div class="a ill" style="--x:1320;--y:1715;--w:100" data-idle="sway" data-depth="1"><img src="img/eurotree.svg" alt=""></div>
+  </section>
+
+<style>
+.finale{z-index:4}
+.foot-logo{z-index:4}
+.foot-tag{z-index:4;font-weight:700;font-size:calc(var(--u)*19);text-align:right;letter-spacing:-.03em}
+.done-msg{z-index:6;text-align:center;font-weight:700;font-size:calc(var(--u)*30);letter-spacing:-.03em;opacity:0}
+/* idle motions */
+@keyframes float{50%{transform:translateY(-10px) rotate(-2deg)}}
+@keyframes run{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-7px) rotate(-1.5deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes drive{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes rake{0%,100%{transform:rotate(0) translateX(0)}50%{transform:rotate(-4deg) translateX(-6px)}}
+@keyframes rocket{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-14px) rotate(.8deg)}60%{transform:translateY(-6px) rotate(-.8deg)}}
+@keyframes breathe{50%{transform:scale(1.025) translateY(-3px)}}
+@keyframes talk{0%,100%{transform:rotate(0)}20%{transform:rotate(-1.5deg)}40%{transform:rotate(1deg)}}
+@keyframes safe{0%,92%,100%{transform:translateY(0)}95%{transform:translateY(-8px)}}
+@keyframes party{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.01)}}
+@keyframes arr{0%,100%{transform:translate(0,0);opacity:.65}50%{transform:translate(-6px,4px);opacity:1}}
+[data-idle=float]>img{animation:float 4.5s ease-in-out infinite}
+[data-idle=run]>img{animation:run .7s linear infinite}
+[data-idle=drive]>img{animation:drive 3.2s ease-in-out infinite}
+[data-idle=sway]>img{animation:sway 4s ease-in-out infinite;transform-origin:50% 100%}
+[data-idle=rake]>img{animation:rake 1.4s ease-in-out infinite;transform-origin:50% 90%}
+[data-idle=rake2]>img{animation:rake 1.6s ease-in-out infinite .3s;transform-origin:50% 90%}
+[data-idle=rocket] img{animation:rocket 2.6s ease-in-out infinite}
+[data-idle=breathe]>img{animation:breathe 3.6s ease-in-out infinite;transform-origin:50% 100%}
+[data-idle=talk]>img{animation:talk 2.4s ease-in-out infinite;transform-origin:20% 90%}
+[data-idle=safe]>img{animation:safe 3.4s ease-in-out infinite}
+[data-idle=party]>img{animation:party 1.8s ease-in-out infinite;transform-origin:50% 100%}
+.arr{animation:arr 2s ease-in-out infinite}
+.traveller{position:absolute;z-index:4;width:calc(var(--u)*120);left:0;top:0;pointer-events:none;will-change:transform}
+.traveller img{animation:run .6s linear infinite}
+
+/* MOBILE: gestapelde wereldjes */
+@media(max-width:1023px){
+  :root{--u:1px}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .nav .pills{display:none}.nav-in{justify-content:space-between}
+  .map{height:auto;width:100%;font-size:16px;padding:8px 16px 32px;display:flex;flex-direction:column;gap:14px}
+  .road,.cloud,.deco,.ill:not(.m-keep){display:none}
+  .world{display:flex;flex-direction:column;position:relative;z-index:2}
+  .world .a,.world .card{position:relative;left:auto!important;top:auto!important}
+  .m-keep{align-self:flex-end;width:104px!important;margin:0 6px -46px 0;z-index:6;order:1}
+  .hero{padding-top:8px}
+  .hero .m-keep{position:absolute!important;right:0;top:4px;margin:0;width:118px!important}
+  .hero-t{width:100%;padding-right:110px}
+  .hero-t h1{font-size:clamp(40px,11vw,64px)}
+  .hero-t p{font-size:16px;margin-top:10px}
+  .filters{width:100%;gap:8px;margin-top:14px}
+  .filters .pill{font-size:14px;padding:8px 16px;min-height:40px}
+  .tag{display:none}
+  .card{width:100%!important;padding:22px 18px 22px;border-radius:20px!important;order:2;scroll-margin-top:72px}
+  .card h2{font-size:28px;padding-right:96px}.card h3{font-size:15px;margin:16px 0 2px}
+  .prog{font-size:13px;margin-bottom:10px}.prog .bar{max-width:160px;height:6px}
+  .goal,.now{font-size:15px;padding:8px 14px}.goals{gap:8px;margin-bottom:12px}
+  .cols{columns:1}
+  .task{padding:8px 0;font-size:16px;min-height:40px}
+  .box{width:22px;height:22px;margin-top:0}
+  .finale-wrap{align-items:center;padding-top:10px}
+  .finale-wrap .m-keep{align-self:center;width:min(70vw,300px)!important;margin:0}
+  .done-msg{width:100%!important;font-size:22px;order:0}
+  .foot-logo{width:80px!important;order:3;margin-top:18px}.foot-tag{display:none}
+  .tabs{display:grid}
+}
+@media(max-width:1023px) and (min-width:700px){.card{width:min(100%,640px)!important}.cols{columns:2}}
+</style>
+
+  <!-- FINALE -->
+  <section class="world finale-wrap" id="finish">
+    <div class="a ill" style="--x:250;--y:2250;--w:215" data-idle="run" data-depth="1"><img src="img/vlogger.svg" alt="Vlogger met camera"></div>
+    <div class="a ill" style="--x:1040;--y:2470;--w:90" data-idle="sway"><img src="img/tree.svg" alt=""></div>
+    <div class="a ill m-keep finale" style="--x:480;--y:2400;--w:460" data-idle="party"><img src="img/building.svg" alt="Mr Boost hoofdkantoor met feest op het dak"></div>
+    <div class="a done-msg" id="donemsg" style="--x:400;--y:2320;--w:620">Alles afgevinkt. Op naar het miljoen.</div>
+    <div class="a foot-logo" style="--x:70;--y:2770;--w:110"><img src="img/logo.svg" alt="Mr Boost"></div>
+    <div class="a foot-tag" style="--x:1080;--y:2810;--w:300">Customer Journey 2027</div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+{
+const DATA={
+ m:[["m1","Acht YouTube-video’s publiceren"],["m2","11 jaar Mr Boost video"],["m3","Eén short per week posten"],["m4","Wekelijks op LinkedIn posten"],["m5","“MWV” short elke maand"],["m6","Instagram highlights updaten"],["m7","Events voor freelancers organiseren"],["m8","“Klantverhalen” op de website"],["m9","Cases elk kwartaal updaten"],["m10","Pitchdeck downloadbaar op site"],["m11","Perskit Dennis maken met Sven"],["m12","Nieuwe team/sfeer foto’s maken"],["m13","Kantoor updaten inrichting"],["m14","Vast advertentiesysteem met DoubleSmart voor content"]],
+ s:[["s1","Salesconfigurator bouwen (Chris Do stijl)"],["s2","1/2e salesgesprek vragen verbeteren"],["s3","2e gesprekken meer op kantoor voeren"],["s4","2e salesgesprekken op kantoor voeren, met een warme ontvangst en een welkomstpakketje"],["s5","De pitch decks vernieuwen met de nieuwe tone of voice, klantwerk en ons aanbod titels"],["s6","Na 6 maanden klanten uitnodigen voor lunch"],["s7","Gesprekken opnemen met Plaud (AI) voor trainingen"],["s8","Oude leads herbenaderen met AI-previews"],["s9","Eén briefing waarmee freelancers zelfstandig opleveren"],["s10","De Boost-huisstijl van klantdocumenten opfrissen"]],
+ o:[["Voorbereiding & kick-off",[["o1","Het klantportaal opfrissen in dezelfde Boost-huisstijl"],["o2","Digitale klant onboarding verbeteren en versnellen"],["o3","Revisiebriefing standaard meesturen met de offerte"]]],
+    ["Concept & uitwerking",[["o4","Binnen een week na discovery een eerste moodboard tonen"],["o5","Webpreviews delen onder Boost-domein"],["o6","Oplever mockups sturen naar de klant standaard"]]],
+    ["Planning & samenwerking",[["o7","Dennis weekplanning sturen op factuurdeadlines (Iris/Daan)"],["o8","MT-Meeting cashflow en agendaoverleg (Iris/Daan/Dennis)"],["o9","Samenwerkingsovereenkomsten met freelancers opstellen"]]],
+    ["Oplevering & onderhoud",[["o10","Brandbooks standaard als brandwebsite opleveren"],["o11","Projecten fysiek opleveren en presenteren op kantoor"],["o12","Bij elke website een onderhoudsabonnement aanbieden voor hulp bij storingen, per maand of per jaar"]]]],
+ a:[["a1","Standaard testimonial video filmen (Mollie stijl)"],["a2","Automatisch Google Reviews vragen na oplevering"],["a3","Een relatie-radar/CRM opzetten voor Dennis"],["a4","Meer lunch en netwerkcontact met oude klanten"],["a5","Klant resultaten evalueren en vervolgwerk bespreken"],["a6","Kerstcadeaus regelen elk jaar voor top 10 klanten"],["a7","Google Drive updaten en voor elke klant drive map aanmaken"]],
+ f:[["f1","Maandelijks dashboard inzicht in O/K/W en cashflow"],["f2","Maand en kwartaaltargets voor omzet vaststellen"],["f3","Winstdoel vaststellen op basis van werkelijke marges"],["f4","Boostmarge.nl uitwerken om vooraf marge te bepalen"],["f5","Een financiële buffer van drie maanden opbouwen"],["f6","Structureel geld reserveren voor de holding"],["f7","DGA-salaris Dennis voor 2027 vastleggen met Daan"],["f8","Alle domeinnamen verhuizen naar goedkoper platform"]]
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const li=([id,t])=>`<li data-id="${id}"><label class="task"><input type="checkbox" id="t-${id}" data-id="${id}"><span class="box"><svg viewBox="0 0 12 12"><path d="M2.2 6.3l2.4 2.4 5.2-5.4"/></svg></span><span class="txt">${esc(t)}</span></label></li>`;
+const ALL=[];
+for(const g of ["m","s","a","f"]){document.querySelector(`[data-g=${g}]`).innerHTML=DATA[g].map(li).join("");DATA[g].forEach(x=>ALL.push(x[0]))}
+document.querySelector("[data-g=o]").innerHTML=DATA.o.map(([h,items])=>`<div class="group"><h3>${esc(h)}</h3><ul class="list">${items.map(li).join("")}</ul></div>`).join("");
+DATA.o.forEach(([,items])=>items.forEach(x=>ALL.push(x[0])));
+
+/* ---------- state ---------- */
+const state={};
+const syncEl=document.getElementById("sync");
+const LS="cj27-state";
+try{Object.assign(state,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
+let db=null,col=null;
+const queue={};
+
+function render(changedId){
+  for(const id of ALL){
+    const inp=document.getElementById("t-"+id),on=!!state[id];
+    if(inp.checked!==on)inp.checked=on;
+    inp.closest("li").classList.toggle("is-done",on);
+  }
+  let done=0;
+  document.querySelectorAll(".card").forEach(card=>{
+    const boxes=[...card.querySelectorAll("input[type=checkbox]")],n=boxes.filter(b=>b.checked).length;
+    done+=n;
+    card.querySelector(".cnt").textContent=`${n} van ${boxes.length}`;
+    card.querySelector(".bar i").style.width=(n/boxes.length*100)+"%";
+    const was=card.classList.contains("complete"),now=n===boxes.length;
+    card.classList.toggle("complete",now);
+    const w=card.closest("[data-world]"),tab=w&&document.querySelector(`[data-tab="${w.id}"]`);
+    if(tab){tab.querySelector(".tc").textContent=`${n}/${boxes.length}`;tab.querySelector(".tb i").style.width=(n/boxes.length*100)+"%";tab.classList.toggle("full",now)}
+    if(now&&!was&&changedId&&card.contains(document.getElementById("t-"+changedId)))burst(card);
+  });
+  document.querySelectorAll(".group").forEach(g=>{
+    const b=[...g.querySelectorAll("input")];
+    g.classList.toggle("empty",document.body.classList.contains("f-open")?b.every(x=>x.checked):b.every(x=>!x.checked));
+  });
+  document.getElementById("total").textContent=`${done} / ${ALL.length}`;
+  document.getElementById("totalbar").style.width=(done/ALL.length*100)+"%";
+  const dm=document.getElementById("donemsg");
+  if(window.gsap)gsap.to(dm,{opacity:done===ALL.length?1:0,y:done===ALL.length?0:20,duration:.6});
+}
+
+function save(id){
+  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+  if(!col)return;
+  syncEl.textContent="Opslaan…";
+  const p=(queue[id]||Promise.resolve()).then(()=>col.doc(id).set({done:!!state[id],at:Date.now()}))
+    .then(()=>{syncEl.textContent="Opgeslagen"})
+    .catch(e=>{syncEl.textContent=e&&e.code==="invalid_argument"?"Alleen-lezen":"Niet opgeslagen"});
+  queue[id]=p;
+}
+
+document.querySelector(".map").addEventListener("change",e=>{
+  const id=e.target.dataset&&e.target.dataset.id;if(!id)return;
+  state[id]=e.target.checked;render(id);save(id);
+  if(window.gsap&&e.target.checked)gsap.fromTo(e.target.nextElementSibling,{scale:.6,rotate:-20},{scale:1,rotate:0,duration:.5,ease:"back.out(3)"});
+  window.ScrollTrigger&&ScrollTrigger.refresh();
+});
+
+document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-f]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});
+  document.body.classList.remove("f-open","f-done");
+  if(b.dataset.f!=="all")document.body.classList.add("f-"+b.dataset.f);
+  render();window.ScrollTrigger&&ScrollTrigger.refresh();
+}));
+
+function burst(card){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches||!window.gsap)return;
+  const cols=["#081925","#a8c9e4","#ffffff","#4d6273"];
+  for(let i=0;i<34;i++){
+    const d=document.createElement("i");d.className="burst";d.style.background=cols[i%4];
+    d.style.left="50%";d.style.top="40px";card.appendChild(d);
+    gsap.to(d,{x:(Math.random()-.5)*card.offsetWidth*1.1,y:-60-Math.random()*200,rotate:Math.random()*720,duration:.9,ease:"power3.out"});
+    gsap.to(d,{y:"+=260",opacity:0,duration:1.2,delay:.7,ease:"power1.in",onComplete:()=>d.remove()});
+  }
+}
+
+render();
+
+/* ---------- geld-confetti + kassageluid ---------- */
+let actx=null;
+function cashSound(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended")actx.resume();
+    const t0=actx.currentTime,out=actx.createGain();out.gain.value=.55;out.connect(actx.destination);
+    /* lade die openschuift: korte ruisklap */
+    const len=actx.sampleRate*.09,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+    const n=actx.createBufferSource(),bp=actx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1800;bp.Q.value=.8;
+    n.buffer=buf;n.connect(bp).connect(out);n.start(t0);
+    /* de bel: cha-ching */
+    const bell=(t,f,dur,v)=>{[1,2.76,5.4].forEach((h,k)=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=f*h;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v/(k*2+1),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur/(k+1));
+      o.connect(g).connect(out);o.start(t);o.stop(t+dur)})};
+    bell(t0+.07,1568,.5,.35);bell(t0+.2,2093,1.3,.45);
+    /* rinkelende munten */
+    for(let i=0;i<9;i++)bell(t0+.32+i*.045+Math.random()*.03,2800+Math.random()*2400,.18,.12);
+  }catch(e){}
+}
+const COIN='<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#fff" stroke="#081925" stroke-width="3"/><circle cx="17" cy="17" r="10.5" fill="none" stroke="#081925" stroke-width="1.6" stroke-dasharray="2 2.4"/><path d="M21.5 11.6a6.4 6.4 0 1 0 0 10.8M9.6 15.3h8.2M9.6 18.7h8.2" fill="none" stroke="#081925" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const COIN2='<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#081925"/><path d="M21.5 11.6a6.4 6.4 0 1 0 0 10.8M9.6 15.3h8.2M9.6 18.7h8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const BILL='<svg viewBox="0 0 52 30"><rect x="1.5" y="1.5" width="49" height="27" rx="4" fill="#a8c9e4" stroke="#081925" stroke-width="3"/><circle cx="26" cy="15" r="7" fill="#fff" stroke="#081925" stroke-width="2.4"/><path d="M28.6 12a3.6 3.6 0 1 0 0 6M22.6 14h4.4M22.6 16.2h4.4" fill="none" stroke="#081925" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="15" r="2" fill="#081925"/><circle cx="43" cy="15" r="2" fill="#081925"/></svg>';
+document.getElementById("goal").addEventListener("click",e=>{
+  cashSound();
+  const btn=e.currentTarget,r=btn.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  if(!window.gsap)return;
+  gsap.fromTo(btn,{scale:.85},{scale:1,duration:.6,ease:"elastic.out(1.2,.4)"});
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const N=innerWidth<700?34:56;
+  for(let i=0;i<N;i++){
+    const el=document.createElement("div"),k=i%5;
+    el.className="money"+(k===4?" bill":"");el.innerHTML=k===4?BILL:(k===1||k===3?COIN2:COIN);
+    document.body.appendChild(el);
+    const a=-Math.PI/2+(Math.random()-.5)*2.2,v=260+Math.random()*420,dx=Math.cos(a)*v,dy=Math.sin(a)*v;
+    gsap.set(el,{x:cx-17,y:cy-17,scale:.3,rotate:Math.random()*360});
+    const tl=gsap.timeline({onComplete:()=>el.remove()});
+    tl.to(el,{scale:.8+Math.random()*.6,duration:.25,ease:"back.out(3)"},0)
+      .to(el,{x:`+=${dx}`,duration:2.2,ease:"power2.out"},0)
+      .to(el,{y:`+=${dy}`,duration:.55,ease:"power2.out"},0)
+      .to(el,{y:`+=${innerHeight*.9}`,duration:1.7,ease:"power2.in"},.55)
+      .to(el,{rotate:`+=${(Math.random()-.5)*900}`,duration:2.2,ease:"none"},0)
+      .to(el,{opacity:0,duration:.4},1.85);
+  }
+});
+
+/* ---------- raket lanceren ---------- */
+const rocketWrap=document.getElementById("rocket"),rk=rocketWrap.querySelector(".rk");
+let flying=false;
+rk.addEventListener("click",()=>{
+  if(flying||!window.gsap)return;flying=true;
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  rocketWrap.style.zIndex=9;
+  const tl=gsap.timeline({onComplete:()=>{flying=false;rocketWrap.style.zIndex=""}});
+  if(!reduce){
+    const w=rocketWrap.offsetWidth;
+    for(let i=0;i<12;i++){
+      const p=document.createElement("span"),sz=w*(.12+Math.random()*.14);p.className="puff";
+      Object.assign(p.style,{width:sz+"px",height:sz+"px",left:(w/2-sz/2)+"px",top:(rocketWrap.offsetHeight*.82)+"px"});
+      rocketWrap.appendChild(p);
+      gsap.fromTo(p,{scale:.2,opacity:1},{x:(Math.random()-.5)*w*1.6,y:Math.random()*w*.35,scale:1.4,opacity:0,duration:1.4+Math.random()*.6,delay:.15+Math.random()*.25,ease:"power2.out",onComplete:()=>p.remove()});
+    }
+  }
+  tl.to(rk,{x:-3,duration:.05,repeat:7,yoyo:true,ease:"none"})
+    .to(rk,{y:-(innerHeight*1.6),scale:.75,rotate:-4,duration:reduce?.4:1.25,ease:"power3.in"})
+    .set(rk,{x:0,y:0,rotate:0,scale:0,opacity:0})
+    .to(rk,{opacity:1,duration:.3},"+=0.9")
+    .to(rk,{scale:1,duration:1.8,ease:"elastic.out(1,.45)"},"<");
+});
+
+/* shared store: elk vinkje is één document in "tasks" */
+const timer=setTimeout(()=>{if(!col)syncEl.textContent="Alleen op dit apparaat"},10000);
+if(window.claude&&claude.use){
+  claude.use("db").then(d=>{
+    if(!d){clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat";return}
+    db=d;col=db.collection("tasks");
+    let first=true;
+    col.onSnapshot(snap=>{
+      for(const doc of snap.docs){const v=doc.data();if(v&&typeof v.done==="boolean")state[doc.id]=v.done}
+      if(first&&!snap.metadata.fromCache){
+        first=false;clearTimeout(timer);syncEl.textContent="Gesynct";
+        /* lokale vinkjes die nog niet in de store staan meenemen */
+        const known=new Set(snap.docs.map(x=>x.id));
+        for(const id of ALL)if(state[id]&&!known.has(id))save(id);
+      }
+      render();
+    },()=>{clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat";col=null});
+  }).catch(()=>{clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat"});
+}else{clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat"}
+
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{
+  if(window.__lenis)return;const t=document.querySelector(a.getAttribute("href"));if(!t)return;
+  e.preventDefault();(t.querySelector(".card")||t).scrollIntoView({behavior:"smooth",block:"start"});
+}));
+/* ---------- motion ---------- */
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(window.gsap&&window.ScrollTrigger&&!reduce){
+  gsap.registerPlugin(ScrollTrigger);
+  if(window.Lenis){
+    const lenis=new Lenis({lerp:.1,smoothWheel:true});window.__lenis=lenis;
+    lenis.on("scroll",ScrollTrigger.update);
+    gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+    document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{
+      const t=document.querySelector(a.getAttribute("href"));if(!t)return;
+      e.preventDefault();lenis.scrollTo(a.getAttribute("href")==="#top"?0:(t.querySelector(".card")||t),{offset:-90,duration:1.4});
+    }));
+  }
+  const mm=gsap.matchMedia();
+
+  /* top progress line */
+  gsap.to("#topline",{scaleX:1,ease:"none",scrollTrigger:{trigger:document.documentElement,start:0,end:"max",scrub:.3}});
+
+  /* hero intro */
+  gsap.from(".hero-t h1",{y:40,opacity:0,duration:1.1,ease:"power3.out"});
+  gsap.from(".hero-t p,.filters,.tag",{y:30,opacity:0,duration:1,stagger:.1,delay:.3,ease:"power3.out"});
+
+  /* pop-up book: illustraties klappen omhoog */
+  gsap.utils.toArray(".ill").forEach(el=>{
+    gsap.from(el,{opacity:0,scale:.8,y:40,transformOrigin:"50% 100%",duration:.9,ease:"back.out(1.4)",
+      scrollTrigger:{trigger:el,start:"top 92%",once:true}});
+  });
+  /* kaarten kantelen in 3D binnen */
+  gsap.utils.toArray(".card").forEach(c=>{
+    gsap.from(c,{opacity:0,y:60,duration:1,ease:"power3.out",
+      scrollTrigger:{trigger:c,start:"top 88%",once:true}});
+    gsap.from(c.querySelectorAll("li,h3"),{opacity:0,x:-24,duration:.6,stagger:.035,ease:"power2.out",
+      scrollTrigger:{trigger:c,start:"top 75%",once:true}});
+  });
+
+  mm.add("(min-width:1024px)",()=>{
+    /* parallax diepte */
+    gsap.utils.toArray("[data-depth]").forEach(el=>{
+      const d=+el.dataset.depth;
+      gsap.to(el,{yPercent:-d*30,ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"bottom top",scrub:true}});
+    });
+    /* wolkjes drijven voorbij */
+    gsap.utils.toArray(".cloud").forEach((c,i)=>{
+      const W=()=>document.querySelector(".map").offsetWidth;
+      gsap.fromTo(c,{x:()=>i%2?W():-200},{x:()=>i%2?-200:W(),duration:+c.dataset.speed,ease:"none",repeat:-1,delay:-i*17});
+    });
+    /* raket stijgt een stukje op bij het scrollen */
+    gsap.to('[data-idle=rocket]',{yPercent:-55,ease:"power1.in",scrollTrigger:{trigger:'[data-idle=rocket]',start:"top 70%",end:"top 5%",scrub:true}});
+
+    /* de weg kleurt donkerder mee met het scrollen */
+    const map=document.querySelector(".map"),done=document.getElementById("roadDone");
+    const L=done.getTotalLength();
+    done.style.strokeDasharray=L;done.style.strokeDashoffset=L;
+    const lut=[];for(let i=0;i<=600;i++){const l=L*i/600,p=done.getPointAtLength(l);lut.push([l,p.x,p.y])}
+    const step=()=>{
+      const r=map.getBoundingClientRect(),k=r.width/1440;
+      const yView=(innerHeight*.55-r.top)/ (r.height/2900);
+      let i=0;while(i<lut.length-1&&lut[i+1][2]<yView)i++;
+      const a=lut[i],b=lut[Math.min(i+1,lut.length-1)],t=b[2]>a[2]?gsap.utils.clamp(0,1,(yView-a[2])/(b[2]-a[2])):0;
+      done.style.strokeDashoffset=L-(a[0]+(b[0]-a[0])*t);
+    };
+    const st=ScrollTrigger.create({trigger:map,start:"top top",end:"bottom bottom",onUpdate:step,onRefresh:step});
+    step();
+
+    /* hero kantelt mee met de muis */
+    const hx=gsap.quickTo(".hero .ill","xPercent",{duration:1,ease:"power3"}),hy=gsap.quickTo(".hero .ill","yPercent",{duration:1,ease:"power3"});
+    const hm=e=>{if(scrollY>600)return;hx((e.clientX/innerWidth-.5)*-8);hy((e.clientY/innerHeight-.5)*-6)};
+    addEventListener("pointermove",hm);
+    return()=>{st.kill();removeEventListener("pointermove",hm)};
+  });
+
+  /* actieve wereld in de nav */
+  document.querySelectorAll("[data-world]").forEach(w=>{
+    const id=w.id,link=document.querySelector(`.pills a[href="#${id}"]`),card=w.querySelector(".card");
+    ScrollTrigger.create({trigger:card,start:"top 60%",end:"bottom 40%",onToggle:s=>{link.classList.toggle("on",s.isActive);const t=document.querySelector(`[data-tab="${id}"]`);t&&t.classList.toggle("on",s.isActive)}});
+  });
+  addEventListener("load",()=>ScrollTrigger.refresh());
+}
+}
+</script>
+</body>
+</html>
