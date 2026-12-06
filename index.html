@@ -156,10 +156,8 @@ h1,h2,h3{margin:0;letter-spacing:-.034em;font-weight:700;line-height:1.02}
 .task:hover .box{transform:scale(1.15)}
 .task input:checked+.box{background:var(--ink)}
 .task input:checked+.box svg{stroke-dashoffset:0}
-.txt{position:relative;transition:color .3s}
-.txt::after{content:"";position:absolute;left:0;top:55%;height:2px;width:100%;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.6,0,.2,1)}
-.task input:checked~.txt{color:#6f8496}
-.task input:checked~.txt::after{transform:scaleX(1)}
+.txt{transition:color .3s,text-decoration-color .35s;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:transparent}
+.task input:checked~.txt{color:#6f8496;text-decoration-color:currentColor}
 body.f-open li.is-done,body.f-done li:not(.is-done){display:none}
 body.f-open .group.empty,body.f-done .group.empty{display:none}
 .burst{position:absolute;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:9}
