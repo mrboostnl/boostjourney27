@@ -34,7 +34,10 @@ h1,h2,h3{margin:0;letter-spacing:-.034em;font-weight:700;line-height:1.02}
 .meter{flex:none;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;white-space:nowrap}
 .meter-bar{width:110px;height:8px;border-radius:9px;background:#c9d9e6;overflow:hidden}
 .meter-bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:9px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.sync{font-size:12px;font-weight:500;color:var(--mute)}
+.sync{font-size:12px;font-weight:600;color:var(--mute);display:inline-flex;align-items:center;gap:6px;white-space:normal;text-align:right;max-width:260px;line-height:1.25}
+.sync::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#9fb3c3}
+.sync[data-k=ok]::before{background:#1f9d55}.sync[data-k=busy]::before{background:#e0a100}
+.sync[data-k=bad]{color:#b42318}.sync[data-k=bad]::before{background:#d92d20}
 .tabs{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:2px solid var(--ink);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:-.02em;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent}
 .tab .tc{font-size:12px;font-weight:500}
@@ -42,7 +45,7 @@ h1,h2,h3{margin:0;letter-spacing:-.034em;font-weight:700;line-height:1.02}
 .tab.on{background:var(--ink);color:#fff}.tab.on .tc{color:#c9d9e6}.tab.on .tb{background:#3a4d5c}.tab.on .tb i{background:#fff}
 .tab.full .tc::after{content:" ✓"}
 .topline{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--ink);z-index:60}
-@media(max-width:760px){.meter-bar{width:60px}.sync{display:none}.nav-logo{width:52px}}
+@media(max-width:760px){.meter-bar{width:60px}.nav-logo{width:52px}.meter{gap:8px}.sync{max-width:150px;font-size:11px}.sync[data-k=ok]{font-size:0;gap:0}}
 </style>
 <div class="topline" id="topline"></div>
 <nav class="tabs" aria-label="Snel naar een stap">
@@ -62,7 +65,7 @@ h1,h2,h3{margin:0;letter-spacing:-.034em;font-weight:700;line-height:1.02}
       <a class="pill" href="#aftersales">After-sales</a>
       <a class="pill" href="#finance">Finance</a>
     </div>
-    <div class="meter"><span class="sync" id="sync">Laden…</span><span id="total">0 / 0</span><span class="meter-bar"><i id="totalbar"></i></span></div>
+    <div class="meter"><span class="sync" id="sync" role="status" aria-live="polite">Laden…</span><span id="total">0 / 0</span><span class="meter-bar"><i id="totalbar"></i></span></div>
   </div>
 </nav>
 
@@ -358,14 +361,35 @@ function render(changedId){
   if(window.gsap)gsap.to(dm,{opacity:done===ALL.length?1:0,y:done===ALL.length?0:20,duration:.6});
 }
 
+/* elke wijziging staat eerst in een wachtrij (ook lokaal bewaard) tot de server hem bevestigt */
+const LP="cj27-pending";
+let pending={};try{pending=JSON.parse(localStorage.getItem(LP)||"{}")}catch(e){}
+let writing=false,retryT=null,online=false,readOnly=false;
+function setSync(kind,text){syncEl.textContent=text;syncEl.dataset.k=kind}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(state));localStorage.setItem(LP,JSON.stringify(pending))}catch(e){}}
 function save(id){
-  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
-  if(!col)return;
-  syncEl.textContent="Opslaan…";
-  const p=(queue[id]||Promise.resolve()).then(()=>col.doc(id).set({done:!!state[id],at:Date.now()}))
-    .then(()=>{syncEl.textContent="Opgeslagen"})
-    .catch(e=>{syncEl.textContent=e&&e.code==="invalid_argument"?"Alleen-lezen":"Niet opgeslagen"});
-  queue[id]=p;
+  pending[id]=!!state[id];persist();flush();
+}
+async function flush(){
+  if(writing||!col||readOnly)return;
+  const ids=Object.keys(pending);
+  if(!ids.length){if(online)setSync("ok","Overal opgeslagen");return}
+  writing=true;setSync("busy","Opslaan…");
+  let failed=false;
+  for(const id of ids){
+    const v=pending[id];
+    try{
+      await col.doc(id).set({done:v,at:Date.now()});
+      if(pending[id]===v)delete pending[id];
+      persist();
+    }catch(e){
+      if(e&&e.code==="invalid_argument"){readOnly=true;setSync("bad","Alleen-lezen: je kunt hier niet afvinken");writing=false;return}
+      failed=true;break;
+    }
+  }
+  writing=false;
+  if(failed){setSync("bad","Nog niet opgeslagen, opnieuw proberen…");clearTimeout(retryT);retryT=setTimeout(flush,4000+Math.random()*2000);return}
+  if(Object.keys(pending).length)flush();else setSync("ok","Overal opgeslagen");
 }
 
 document.querySelector(".map").addEventListener("change",e=>{
@@ -467,24 +491,46 @@ rk.addEventListener("click",()=>{
 });
 
 /* shared store: elk vinkje is één document in "tasks" */
-const timer=setTimeout(()=>{if(!col)syncEl.textContent="Alleen op dit apparaat"},10000);
-if(window.claude&&claude.use){
-  claude.use("db").then(d=>{
-    if(!d){clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat";return}
-    db=d;col=db.collection("tasks");
-    let first=true;
-    col.onSnapshot(snap=>{
-      for(const doc of snap.docs){const v=doc.data();if(v&&typeof v.done==="boolean")state[doc.id]=v.done}
-      if(first&&!snap.metadata.fromCache){
-        first=false;clearTimeout(timer);syncEl.textContent="Gesynct";
-        /* lokale vinkjes die nog niet in de store staan meenemen */
+let migrated=false,subTries=0;
+function applyDocs(docs){
+  for(const doc of docs){const v=doc.data();if(v&&typeof v.done==="boolean"&&!(doc.id in pending))state[doc.id]=v.done}
+  persist();render();
+}
+function subscribe(){
+  const t=setTimeout(()=>{if(!online)setSync("bad","Server niet bereikbaar, vinkjes worden bewaard en later opgeslagen")},10000);
+  col.onSnapshot(snap=>{
+    applyDocs(snap.docs);
+    if(!snap.metadata.fromCache){
+      clearTimeout(t);online=true;subTries=0;
+      if(!migrated){
+        migrated=true;
+        /* vinkjes die eerder alleen op dit apparaat stonden alsnog meenemen */
         const known=new Set(snap.docs.map(x=>x.id));
-        for(const id of ALL)if(state[id]&&!known.has(id))save(id);
+        for(const id of ALL)if(state[id]&&!known.has(id)&&!(id in pending))pending[id]=true;
+        persist();
       }
-      render();
-    },()=>{clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat";col=null});
-  }).catch(()=>{clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat"});
-}else{clearTimeout(timer);syncEl.textContent="Alleen op dit apparaat"}
+      flush();
+    }
+  },e=>{
+    clearTimeout(t);online=false;
+    if(e&&e.code==="revoked"){setSync("bad","Geen verbinding met de opslag, herlaad de pagina");return}
+    setSync("bad","Verbinding weg, opnieuw verbinden…");
+    subTries++;setTimeout(subscribe,Math.min(30000,3000*subTries));
+  });
+}
+if(window.claude&&claude.use){
+  setSync("busy","Verbinden…");
+  claude.use("db").then(d=>{
+    if(!d){setSync("bad","Niet gesynct: open de pagina via claude.ai om overal op te slaan");return}
+    db=d;col=db.collection("tasks");subscribe();
+    addEventListener("online",flush);
+    document.addEventListener("visibilitychange",()=>{
+      if(document.visibilityState!=="visible"||!col)return;
+      col.get().then(snap=>{if(!snap.metadata.fromCache)applyDocs(snap.docs)}).catch(()=>{});
+      flush();
+    });
+  }).catch(()=>setSync("bad","Niet gesynct: open de pagina via claude.ai om overal op te slaan"));
+}else{setSync("bad","Niet gesynct: open de pagina via claude.ai om overal op te slaan")}
 
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{
   if(window.__lenis)return;const t=document.querySelector(a.getAttribute("href"));if(!t)return;
